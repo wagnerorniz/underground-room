@@ -8,6 +8,7 @@ const wallOnlyMarkup = [...html.matchAll(/<a-plane\b[\s\S]*?<\/a-plane>/g)]
   .filter((plane) => plane.includes('class="boundary-wall"'))
   .join('\n');
 const candleMarkup = html.split('<a-entity id="candles"')[1]?.split('<a-entity id="bowls"')[0] ?? '';
+const audioUnlockMarkup = html.split("AFRAME.registerComponent('audio-unlock'")[1]?.split('</script>')[0] ?? '';
 
 const requiredSnippets = [
   '<a-scene',
@@ -69,7 +70,9 @@ const requiredSnippets = [
   'id="alguidar-right"',
   'gltf-model="#alguidarModel"',
   'candle_crackle_subterranean_loop_60s.wav',
-  'sound="src: #candleLoop; autoplay: true; loop: true',
+  'id="audioPrompt"',
+  'audio-unlock="prompt: #audioPrompt"',
+  'sound="src: #candleLoop; autoplay: false; loop: true',
   'class="boundary-wall"',
   'class="ceiling"',
   'class="floor"',
@@ -109,3 +112,8 @@ assert.ok(!candleMarkup.includes('<a-sphere'), 'Altar candles should use GLB ass
 assert.ok(!html.includes('distance: 3.1'), 'Scene should not retain the broad left candle hotspot.');
 assert.ok(!html.includes('distance: 2.2'), 'Scene should not retain the broad right candle hotspot.');
 assert.ok(!html.includes('fog="type: exponential; color: #050403; density: 0.12"'), 'Fog should stay light enough for room legibility.');
+assert.ok(audioUnlockMarkup.includes('context.resume()'), 'Audio unlock should explicitly resume the WebAudio context after a user gesture.');
+assert.ok(audioUnlockMarkup.includes("this.el.addEventListener('sound-loaded'"), 'Audio unlock should retry playback when the A-Frame sound finishes loading.');
+assert.ok(audioUnlockMarkup.includes("document.addEventListener('click'"), 'Audio unlock should listen for normal click gestures.');
+assert.ok(audioUnlockMarkup.includes("sceneEl.addEventListener('enter-vr'"), 'Audio unlock should retry when entering VR on Quest.');
+assert.ok(audioUnlockMarkup.includes("sceneEl.addEventListener('selectstart'"), 'Audio unlock should listen for controller select gestures in XR.');

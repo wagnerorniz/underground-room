@@ -15,9 +15,28 @@
         overflow: hidden;
         background: #050403;
       }
+
+      .audio-prompt {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 10;
+        min-width: 128px;
+        min-height: 44px;
+        border: 1px solid rgba(255, 214, 150, 0.42);
+        border-radius: 8px;
+        background: rgba(28, 18, 10, 0.84);
+        color: #ffe4b8;
+        font: 600 15px/1 Arial, Helvetica, sans-serif;
+      }
+
+      .audio-prompt.is-hidden {
+        display: none;
+      }
     </style>
   </head>
   <body>
+    <button id="audioPrompt" class="audio-prompt" type="button" aria-label="Ativar som ambiente">Ativar som</button>
     <!-- room-size: 3 x 3 meters; ceiling-height: 2.10 -->
     <script>
       AFRAME.registerComponent('clamp-room-position', {
@@ -75,19 +94,71 @@
       });
 
       AFRAME.registerComponent('audio-unlock', {
+        schema: {
+          prompt: { type: 'selector' }
+        },
         init: function () {
-          const start = () => {
-            const sound = this.el.components.sound;
-            if (sound) {
-              sound.playSound();
+          this.started = false;
+          this.userActivated = false;
+          this.sceneEl = this.el.sceneEl;
+          this.start = this.start.bind(this);
+
+          this.el.addEventListener('sound-loaded', this.start);
+          document.addEventListener('click', this.start, { passive: true });
+          document.addEventListener('pointerdown', this.start, { passive: true });
+          document.addEventListener('touchend', this.start, { passive: true });
+          window.addEventListener('keydown', this.start, { passive: true });
+          this.sceneEl.addEventListener('enter-vr', this.start, { passive: true });
+          this.sceneEl.addEventListener('selectstart', this.start, { passive: true });
+        },
+        start: async function (event) {
+          if (this.started) {
+            return;
+          }
+
+          if (event && event.type !== 'sound-loaded') {
+            this.userActivated = true;
+          }
+
+          if (!this.userActivated) {
+            return;
+          }
+
+          const sound = this.el.components.sound;
+          const context = this.sceneEl?.audioListener?.context || sound?.listener?.context;
+          if (context && context.state !== 'running') {
+            try {
+              await context.resume();
+            } catch (_error) {
+              return;
             }
-            window.removeEventListener('pointerdown', start);
-            window.removeEventListener('keydown', start);
-            window.removeEventListener('touchstart', start);
-          };
-          window.addEventListener('pointerdown', start, { once: true });
-          window.addEventListener('keydown', start, { once: true });
-          window.addEventListener('touchstart', start, { once: true });
+          }
+
+          if (!sound || !sound.pool) {
+            return;
+          }
+
+          sound.playSound();
+          this.started = true;
+          this.hidePrompt();
+          this.removeListeners();
+        },
+        hidePrompt: function () {
+          if (this.data.prompt) {
+            this.data.prompt.classList.add('is-hidden');
+          }
+        },
+        removeListeners: function () {
+          this.el.removeEventListener('sound-loaded', this.start);
+          document.removeEventListener('click', this.start);
+          document.removeEventListener('pointerdown', this.start);
+          document.removeEventListener('touchend', this.start);
+          window.removeEventListener('keydown', this.start);
+          this.sceneEl.removeEventListener('enter-vr', this.start);
+          this.sceneEl.removeEventListener('selectstart', this.start);
+        },
+        remove: function () {
+          this.removeListeners();
         }
       });
     </script>
@@ -137,8 +208,8 @@
 
       <a-entity
         id="roomAudio"
-        audio-unlock
-        sound="src: #candleLoop; autoplay: true; loop: true; volume: 0.42; positional: false">
+        audio-unlock="prompt: #audioPrompt"
+        sound="src: #candleLoop; autoplay: false; loop: true; volume: 0.42; positional: false">
       </a-entity>
 
       <a-plane
