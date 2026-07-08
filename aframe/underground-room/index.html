@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Underground Umbanda Room</title>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #050403;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- room-size: 3 x 3 meters; ceiling-height: 2.10 -->
+    <script>
+      AFRAME.registerComponent('clamp-room-position', {
+        schema: {
+          minX: { default: -1.32 },
+          maxX: { default: 1.32 },
+          minZ: { default: -1.32 },
+          maxZ: { default: 1.32 },
+          eyeHeight: { default: 1.7 }
+        },
+        tick: function () {
+          const position = this.el.object3D.position;
+          position.x = Math.min(this.data.maxX, Math.max(this.data.minX, position.x));
+          position.y = this.data.eyeHeight;
+          position.z = Math.min(this.data.maxZ, Math.max(this.data.minZ, position.z));
+        }
+      });
+
+      AFRAME.registerComponent('candle-flicker', {
+        schema: {
+          base: { default: 0.14 },
+          variance: { default: 0.06 },
+          speed: { default: 0.003 },
+          phase: { default: 0 },
+          floor: { default: 0.05 }
+        },
+        tick: function (time) {
+          const pulse = Math.sin(time * this.data.speed + this.data.phase) * 0.52
+            + Math.sin(time * this.data.speed * 2.7 + this.data.phase * 1.7) * 0.26
+            + Math.sin(time * this.data.speed * 5.9 + this.data.phase * 0.6) * 0.1;
+          const shimmer = (Math.random() - 0.5) * 0.018;
+          const intensity = this.data.base + pulse * this.data.variance + shimmer;
+          this.el.setAttribute('light', 'intensity', Math.max(this.data.floor, intensity));
+        }
+      });
+
+      AFRAME.registerComponent('smoke-drift', {
+        schema: {
+          baseOpacity: { default: 0.05 },
+          phase: { default: 0 },
+          sway: { default: 0.035 },
+          rise: { default: 0.028 },
+          speed: { default: 0.00032 }
+        },
+        init: function () {
+          this.origin = this.el.object3D.position.clone();
+        },
+        tick: function (time) {
+          const drift = time * this.data.speed + this.data.phase;
+          this.el.object3D.position.x = this.origin.x + Math.sin(drift) * this.data.sway;
+          this.el.object3D.position.y = this.origin.y + Math.sin(drift * 0.63) * this.data.rise;
+          this.el.object3D.rotation.z = Math.sin(drift * 0.42) * 0.055;
+          this.el.setAttribute('material', 'opacity', this.data.baseOpacity + (Math.sin(drift * 1.18) + 1) * 0.012);
+        }
+      });
+
+      AFRAME.registerComponent('audio-unlock', {
+        init: function () {
+          const start = () => {
+            const sound = this.el.components.sound;
+            if (sound) {
+              sound.playSound();
+            }
+            window.removeEventListener('pointerdown', start);
+            window.removeEventListener('keydown', start);
+            window.removeEventListener('touchstart', start);
+          };
+          window.addEventListener('pointerdown', start, { once: true });
+          window.addEventListener('keydown', start, { once: true });
+          window.addEventListener('touchstart', start, { once: true });
+        }
+      });
+    </script>
+
+    <a-scene
+      background="color: #050403"
+      fog="type: exponential; color: #342a21; density: 0.055"
+      renderer="antialias: true; colorManagement: true; physicallyCorrectLights: true"
+      shadow="type: pcfsoft">
+      <a-assets>
+        <img id="ceilingDampBase" src="../../textures/underground-umbanda-walls/wall_scene_damp_basecolor.png">
+        <img id="ceilingDampRoughness" src="../../textures/underground-umbanda-walls/wall_scene_damp_roughness.png">
+
+        <img id="wallRawBase" src="../../textures/underground-umbanda-walls/wall_scene_raw_basecolor.png">
+        <img id="wallRawRoughness" src="../../textures/underground-umbanda-walls/wall_scene_raw_roughness.png">
+
+        <img id="wallDampBase" src="../../textures/underground-umbanda-walls/wall_scene_damp_basecolor.png">
+        <img id="wallDampRoughness" src="../../textures/underground-umbanda-walls/wall_scene_damp_roughness.png">
+
+        <img id="wallSootBase" src="../../textures/underground-umbanda-walls/wall_scene_soot_basecolor.png">
+        <img id="wallSootRoughness" src="../../textures/underground-umbanda-walls/wall_scene_soot_roughness.png">
+
+        <audio id="candleLoop" src="../../audio/underground-umbanda-room/candle_crackle_subterranean_loop_60s.wav" preload="auto"></audio>
+        <a-asset-item id="alguidarModel" src="../../assets/underground-umbanda-walls/alguidar_barro/alguidar_barro.glb"></a-asset-item>
+        <a-asset-item id="copperCupModel" src="../../assets/underground-umbanda-walls/taca_cobre/taca_cobre.glb"></a-asset-item>
+        <a-asset-item id="whiteQuartinhaModel" src="../../assets/underground-umbanda-walls/quartinha_louca_branca/quartinha_louca_branca.glb"></a-asset-item>
+        <a-asset-item id="laceAltarTableModel" src="../../assets/underground-umbanda-walls/mesa_renda_altar/mesa_renda_altar.glb"></a-asset-item>
+        <a-asset-item id="litCandleTallModel" src="../../assets/underground-umbanda-walls/velas_acesas/vela_acesa_tall.glb"></a-asset-item>
+        <a-asset-item id="litCandleMediumModel" src="../../assets/underground-umbanda-walls/velas_acesas/vela_acesa_medium.glb"></a-asset-item>
+        <a-asset-item id="litCandleShortModel" src="../../assets/underground-umbanda-walls/velas_acesas/vela_acesa_short.glb"></a-asset-item>
+        <a-asset-item id="litCandleBurnedModel" src="../../assets/underground-umbanda-walls/velas_acesas/vela_acesa_burned.glb"></a-asset-item>
+        <a-asset-item id="guiaColar01" src="../../assets/underground-umbanda-walls/guias_colares/guia_colar_3d_01.glb"></a-asset-item>
+        <a-asset-item id="guiaColar02" src="../../assets/underground-umbanda-walls/guias_colares/guia_colar_3d_02.glb"></a-asset-item>
+        <a-asset-item id="guiaColar03" src="../../assets/underground-umbanda-walls/guias_colares/guia_colar_3d_03.glb"></a-asset-item>
+        <a-asset-item id="guiaColar04" src="../../assets/underground-umbanda-walls/guias_colares/guia_colar_3d_04.glb"></a-asset-item>
+        <a-asset-item id="guiaColar05" src="../../assets/underground-umbanda-walls/guias_colares/guia_colar_3d_05.glb"></a-asset-item>
+      </a-assets>
+
+      <a-entity
+        id="player"
+        camera="active: true"
+        look-controls="pointerLockEnabled: false"
+        wasd-controls="acceleration: 14"
+        clamp-room-position="minX: -1.32; maxX: 1.32; minZ: -1.32; maxZ: 1.32; eyeHeight: 1.7"
+        position="0 1.7 0.65">
+      </a-entity>
+
+      <a-entity
+        id="roomAudio"
+        audio-unlock
+        sound="src: #candleLoop; autoplay: true; loop: true; volume: 0.42; positional: false">
+      </a-entity>
+
+      <a-plane
+        class="floor"
+        width="3"
+        height="3"
+        rotation="-90 0 0"
+        position="0 0 0"
+        shadow="receive: true"
+        material="color: #5a4f42; roughness: 1; metalness: 0">
+      </a-plane>
+
+      <a-plane
+        class="ceiling"
+        width="3"
+        height="3"
+        rotation="90 0 0"
+        position="0 2.1 0"
+        material="src: #ceilingDampBase; roughnessMap: #ceilingDampRoughness; repeat: 1 1; roughness: 1; metalness: 0; side: double">
+      </a-plane>
+
+      <a-plane
+        class="boundary-wall"
+        width="3"
+        height="2.1"
+        position="0 1.05 -1.5"
+        material="src: #wallSootBase; roughnessMap: #wallSootRoughness; repeat: 1 1; roughness: 1; metalness: 0; side: double">
+      </a-plane>
+
+      <a-plane
+        class="boundary-wall"
+        width="3"
+        height="2.1"
+        rotation="0 180 0"
+        position="0 1.05 1.5"
+        material="src: #wallRawBase; roughnessMap: #wallRawRoughness; repeat: 1 1; roughness: 1; metalness: 0; side: double">
+      </a-plane>
+
+      <a-plane
+        class="boundary-wall"
+        width="3"
+        height="2.1"
+        rotation="0 90 0"
+        position="-1.5 1.05 0"
+        material="src: #wallDampBase; roughnessMap: #wallDampRoughness; repeat: 1 1; roughness: 1; metalness: 0; side: double">
+      </a-plane>
+
+      <a-plane
+        class="boundary-wall"
+        width="3"
+        height="2.1"
+        rotation="0 -90 0"
+        position="1.5 1.05 0"
+        material="src: #wallRawBase; roughnessMap: #wallRawRoughness; repeat: 1 1; roughness: 1; metalness: 0; side: double">
+      </a-plane>
+
+      <a-entity id="altar" position="0 0 -1.2">
+        <a-entity
+          id="altar-table-model"
+          gltf-model="#laceAltarTableModel"
+          position="0 0 0"
+          shadow="cast: true; receive: true">
+        </a-entity>
+        <a-entity
+          id="altar-copper-cup"
+          gltf-model="#copperCupModel"
+          position="0 0.722 -0.18"
+          rotation="0 14 0"
+          scale="0.11 0.11 0.11"
+          shadow="cast: true">
+        </a-entity>
+        <a-entity
+          id="altar-white-quartinha"
+          gltf-model="#whiteQuartinhaModel"
+          position="-0.47 0.722 -0.16"
+          rotation="0 -18 0"
+          scale="0.07 0.07 0.07"
+          shadow="cast: true">
+        </a-entity>
+      </a-entity>
+
+      <a-entity id="wall-necklaces" position="0 0 -1.465">
+        <a-entity gltf-model="#guiaColar01" position="-0.58 0.86 0" rotation="0 0 -5" scale="0.15 0.15 0.15"></a-entity>
+        <a-entity gltf-model="#guiaColar02" position="-0.29 0.82 0" rotation="0 0 3" scale="0.14 0.14 0.14"></a-entity>
+        <a-entity gltf-model="#guiaColar03" position="0 0.9 0" rotation="0 0 0" scale="0.16 0.16 0.16"></a-entity>
+        <a-entity gltf-model="#guiaColar04" position="0.29 0.82 0" rotation="0 0 -3" scale="0.14 0.14 0.14"></a-entity>
+        <a-entity gltf-model="#guiaColar05" position="0.58 0.84 0" rotation="0 0 5" scale="0.145 0.145 0.145"></a-entity>
+      </a-entity>
+
+      <a-entity id="candles" position="0 0 -1.2">
+        <a-entity id="altar-candle-01" gltf-model="#litCandleTallModel" position="-0.42 0.723 0.12" rotation="0 -8 0" scale="0.1 0.1 0.1" shadow="cast: true"></a-entity>
+        <a-entity id="altar-candle-02" gltf-model="#litCandleMediumModel" position="-0.28 0.723 0.02" rotation="0 19 0" scale="0.1 0.1 0.1" shadow="cast: true"></a-entity>
+        <a-entity id="altar-candle-03" gltf-model="#litCandleShortModel" position="-0.11 0.723 0.13" rotation="0 -15 0" scale="0.1 0.1 0.1" shadow="cast: true"></a-entity>
+        <a-entity id="altar-candle-04" gltf-model="#litCandleTallModel" position="0.08 0.723 0.08" rotation="0 12 0" scale="0.1 0.1 0.1" shadow="cast: true"></a-entity>
+        <a-entity id="altar-candle-05" gltf-model="#litCandleBurnedModel" position="0.23 0.723 0.16" rotation="0 -21 0" scale="0.1 0.1 0.1" shadow="cast: true"></a-entity>
+        <a-entity id="altar-candle-06" gltf-model="#litCandleMediumModel" position="0.4 0.723 0.05" rotation="0 9 0" scale="0.1 0.1 0.1" shadow="cast: true"></a-entity>
+        <a-entity id="altar-candle-07" gltf-model="#litCandleShortModel" position="0.48 0.723 -0.12" rotation="0 -12 0" scale="0.1 0.1 0.1" shadow="cast: true"></a-entity>
+        <a-entity id="candle-light-01" position="-0.42 0.92 0.12" candle-flicker="base: 0.16; variance: 0.085; speed: 0.0041; phase: 0.2" light="type: point; color: #ffc27b; intensity: 0.16; distance: 0.58; decay: 2"></a-entity>
+        <a-entity id="candle-light-02" position="-0.28 0.874 0.02" candle-flicker="base: 0.14; variance: 0.07; speed: 0.0035; phase: 1.45" light="type: point; color: #ffb86c; intensity: 0.14; distance: 0.5; decay: 2"></a-entity>
+        <a-entity id="candle-light-03" position="-0.11 0.826 0.13" candle-flicker="base: 0.12; variance: 0.06; speed: 0.0048; phase: 2.6" light="type: point; color: #ffd08b; intensity: 0.12; distance: 0.44; decay: 2"></a-entity>
+        <a-entity id="candle-light-04" position="0.08 0.92 0.08" candle-flicker="base: 0.17; variance: 0.09; speed: 0.0038; phase: 3.5" light="type: point; color: #ffc074; intensity: 0.17; distance: 0.6; decay: 2"></a-entity>
+        <a-entity id="candle-light-05" position="0.23 0.794 0.16" candle-flicker="base: 0.09; variance: 0.045; speed: 0.0053; phase: 4.45" light="type: point; color: #ffae62; intensity: 0.09; distance: 0.38; decay: 2"></a-entity>
+        <a-entity id="candle-light-06" position="0.4 0.874 0.05" candle-flicker="base: 0.15; variance: 0.075; speed: 0.0044; phase: 5.2" light="type: point; color: #ffc67b; intensity: 0.15; distance: 0.52; decay: 2"></a-entity>
+        <a-entity id="candle-light-07" position="0.48 0.826 -0.12" candle-flicker="base: 0.11; variance: 0.055; speed: 0.0032; phase: 6.05" light="type: point; color: #ffba69; intensity: 0.11; distance: 0.42; decay: 2"></a-entity>
+      </a-entity>
+
+      <a-entity id="bowls" position="0 0 -0.78">
+        <a-entity
+          id="alguidar-left"
+          gltf-model="#alguidarModel"
+          position="-0.48 0.004 0.22"
+          rotation="0 -14 0"
+          scale="0.105 0.105 0.105"
+          shadow="cast: true">
+        </a-entity>
+        <a-entity
+          id="alguidar-center"
+          gltf-model="#alguidarModel"
+          position="0 0.004 0.36"
+          rotation="0 18 0"
+          scale="0.1 0.1 0.1"
+          shadow="cast: true">
+        </a-entity>
+        <a-entity
+          id="alguidar-right"
+          gltf-model="#alguidarModel"
+          position="0.48 0.004 0.22"
+          rotation="0 31 0"
+          scale="0.096 0.096 0.096"
+          shadow="cast: true">
+        </a-entity>
+      </a-entity>
+
+      <a-entity id="dust">
+        <a-sphere radius="0.006" position="-0.72 1.17 -0.72" material="color: #f3e6cb; opacity: 0.23; transparent: true"></a-sphere>
+        <a-sphere radius="0.004" position="-0.24 1.36 -0.98" material="color: #f3e6cb; opacity: 0.18; transparent: true"></a-sphere>
+        <a-sphere radius="0.005" position="0.46 1.24 -0.68" material="color: #f3e6cb; opacity: 0.2; transparent: true"></a-sphere>
+        <a-sphere radius="0.004" position="0.82 1.44 -0.42" material="color: #f3e6cb; opacity: 0.16; transparent: true"></a-sphere>
+        <a-sphere radius="0.005" position="-0.9 1.51 0.08" material="color: #f3e6cb; opacity: 0.17; transparent: true"></a-sphere>
+      </a-entity>
+
+      <a-entity id="altar-smoke" position="0 0 -1.2">
+        <a-plane
+          id="altar-smoke-veil-01"
+          width="0.58"
+          height="0.72"
+          position="-0.24 1.13 0.06"
+          rotation="0 11 0"
+          smoke-drift="baseOpacity: 0.062; phase: 0.55; sway: 0.028; rise: 0.024; speed: 0.0003"
+          material="color: #d4c2a7; opacity: 0.07; transparent: true; depthWrite: false; blending: additive; side: double">
+        </a-plane>
+        <a-plane
+          id="altar-smoke-veil-02"
+          width="0.7"
+          height="0.84"
+          position="0.06 1.2 -0.02"
+          rotation="0 -8 0"
+          smoke-drift="baseOpacity: 0.052; phase: 2.2; sway: 0.04; rise: 0.032; speed: 0.00024"
+          material="color: #c8b79f; opacity: 0.06; transparent: true; depthWrite: false; blending: additive; side: double">
+        </a-plane>
+        <a-plane
+          id="altar-smoke-veil-03"
+          width="0.5"
+          height="0.66"
+          position="0.34 1.08 0.09"
+          rotation="0 -18 0"
+          smoke-drift="baseOpacity: 0.046; phase: 4.15; sway: 0.032; rise: 0.02; speed: 0.00037"
+          material="color: #d9c7ac; opacity: 0.055; transparent: true; depthWrite: false; blending: additive; side: double">
+        </a-plane>
+      </a-entity>
+
+      <a-entity
+        light="type: ambient; color: #846a50; intensity: 0.76">
+      </a-entity>
+    </a-scene>
+  </body>
+</html>
